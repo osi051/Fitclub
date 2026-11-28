@@ -37,9 +37,8 @@ input{width:100%;padding:12px;border:1px solid var(--bd);border-radius:10px;back
 .sm{padding:10px;border:0;border-radius:10px;color:#fff;cursor:pointer;font-weight:600}
 .err{color:var(--rd);font-size:14px;margin:0 0 8px}
 .g3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.fd{text-align:center;font-size:13px;padding:10px 4px;border:1px solid var(--bd);border-radius:12px;background:var(--bg)}.em{font-size:38px;line-height:1.2}
-</style></head><body><div class="w"><header><b>🏋️ FitClub</b><div><button class="nb" onclick="go('home')">Асосӣ</button><button class="nb" onclick="go('prof')">Профил</button><button class="nb" onclick="go('adm')">Админ</button></div></header><div id="app"></div></div>
+</style></head><body><div class="w"><header><b>🏋️ FitClub</b><div><button class="nb" onclick="go('home')">Асосӣ</button><button class="nb" onclick="go('prof')">Профил</button></div></header><div id="app"></div></div>
 <script>
-const PIN='1234'; // рамзи админро иваз кунед
 const SL={s:{n:'Саҳар',t:'аз 09:00 то 13:00',p:[['Як руз пас',130,30,2],['Ҳарруза',180,30,1],['Як руза',10,1,1]]},
 r:{n:'Рӯзона',t:'аз 13:00 то 17:00',p:[['Як руз пас',170,30,2],['Ҳарруза',230,30,1],['Як руза',15,1,1]]},
 b:{n:'Бегоҳ',t:'аз 17:00 то 22:00',p:[['Як руз пас',200,30,2],['Ҳарруза',270,30,1],['Як руза',20,1,1]]}};
@@ -52,12 +51,12 @@ const dif=(a,b)=>Math.round((par(b)-par(a))/864e5);
 const today=()=>ymd(new Date());
 const fd=s=>s.slice(8)+'.'+s.slice(5,7);
 const fy=s=>s.slice(8)+'.'+s.slice(5,7)+'.'+s.slice(0,4);
-let S={members:{},orders:{}},db=null,V={v:'home'},me=null,adm=false,tab='req',pend=null,err='',toast='';
-try{const l=JSON.parse(localStorage.getItem('fit'));if(l)S=l;me=localStorage.getItem('fit_me')}catch(e){}
-function persist(){try{localStorage.setItem('fit',JSON.stringify(S))}catch(e){}}
-function put(c,id,o){S[c][id]=o;if(db)db.collection(c).doc(id).set(o).catch(()=>{});else persist();draw()}
-(async()=>{try{if(!window.claude)return;const d=await claude.use('db');if(!d)return;db=d;
-['members','orders'].forEach(c=>db.collection(c).onSnapshot(sn=>{const m={};sn.docs.forEach(x=>m[x.id]=typeof x.data==='function'?x.data():x.data);S[c]=m;draw()},()=>{}))}catch(e){}})();
+let S={members:{},orders:{}},V={v:'home'},me=null,adm=false,tab='req',pend=null,err='',toast='';
+const DB='https://YOUR-PROJECT-default-rtdb.firebaseio.com'; // URL-и Firebase Realtime Database
+try{me=localStorage.getItem('fit_me')}catch(e){}
+async function load(){try{const r=await fetch(DB+'/fit.json');const d=(await r.json())||{};const n={members:d.members||{},orders:d.orders||{}};
+if(JSON.stringify(n)!==JSON.stringify(S)){S=n;if(!/INPUT/.test((document.activeElement||{}).tagName||''))draw()}}catch(e){}}
+function put(c,id,o){S[c][id]=o;fetch(DB+'/fit/'+c+'/'+id+'.json',{method:'PUT',body:JSON.stringify(o)}).catch(()=>{});draw()}
 function go(v,a){V={v,a};err='';toast='';draw();scrollTo(0,0)}
 function info(o){if(o.status!=='active')return null;const t=today(),rem=Math.max(0,dif(t,o.end)+1),fr=Math.min(1,rem/o.total);
 return{rem,fr,done:t>o.end,last:t===o.end,col:`hsl(${Math.round(120*fr)} 72% 42%)`}}
@@ -67,7 +66,7 @@ const nm=o=>`${SL[o.slot].n} · ${o.plan}`;
 function bar(i){return`<div class="bar"><i style="width:${Math.max(3,i.fr*100)}%;background:${i.col}"></i></div>`}
 function endMsg(i){return(i.last||i.done)?`<div class="msg">Курси ин тамом шудааст</div>`:''}
 function draw(){const a=$('#app');const v=V.v;
-a.innerHTML=({home:H,slot:Sl,auth:Au,conf:Cf,prof:Pr,adm:Ad,top:TP,bad:()=>FL('🍔 Ғизои носолим',BD,'var(--rd)'),good:()=>FL('🥗 Хӯрокҳои солим',GD2,'var(--gr)')})[v]();}
+a.innerHTML=({home:H,slot:Sl,auth:Au,conf:Cf,prof:Pr,top:TP,bad:()=>FL('🍔 Ғизои носолим',BD,'var(--rd)'),good:()=>FL('🥗 Хӯрокҳои солим',GD2,'var(--gr)')})[v]();}
 function H(){return`<h2>Вақтро интихоб кунед</h2>`+Object.keys(SL).map(k=>`<button class="big" onclick="go('slot','${k}')"><b>${SL[k].n}</b><small>${SL[k].t}</small></button>`).join('')}
 function Sl(){const k=V.a,s=SL[k];return`<button class="gh" onclick="go('home')">← Бозгашт</button><h2>${s.n} <span class="mu">${s.t}</span></h2>`+s.p.map((p,i)=>`<button class="pl" onclick="pick('${k}',${i})"><span>${p[0]}</span><b>${p[1]} с</b></button>`).join('')}
 function pick(k,i){pend={k,i};if(me&&S.members[me])go('conf');else go('auth')}
@@ -153,38 +152,6 @@ return`<button class="gh" onclick="go('prof')">← Бозгашт</button><h2>�
 function FB(){return LV(me)+`<button class="sm" style="background:var(--ac);width:100%;margin-bottom:8px" onclick="go('top')">🏆 Рейтинг</button><div class="two" style="margin-bottom:12px"><button class="sm" style="background:var(--rd)" onclick="go('bad')">🍔 Ғизои носолим</button><button class="sm" style="background:var(--gr)" onclick="go('good')">🥗 Хӯрокҳои солим</button></div>`}
 function FL(t,L,c){return`<button class="gh" onclick="go('prof')">← Бозгашт</button><h2>${t}</h2>`+L.map(g=>`<div class="card"><h2 style="color:${c}">${g[0]}</h2><div class="g3">`+g[1].map(x=>`<div class="fd"><div class="em">${x[0]}</div><div>${x[1]}</div></div>`).join('')+`</div></div>`).join('')}
 function out(){me=null;try{localStorage.removeItem('fit_me')}catch(e){}go('home')}
-function Ad(){if(!adm)return`<div class="card"><h2>Панели админ</h2><input id="pin" type="password" inputmode="numeric" placeholder="Рамз"><p class="err">${esc(err)}</p><button class="pb" onclick="apin()">Ворид</button></div>`;
-if(V.a)return AD(V.a);
-const all=Object.values(S.orders),pe=all.filter(o=>o.status==='pending');
-const cl=all.filter(o=>o.status==='active').sort((a,b)=>(info(a).rem)-(info(b).rem));
-return`<div class="tabs"><button class="${tab==='req'?'on':''}" onclick="tab='req';draw()">Дархостҳо (${pe.length})</button><button class="${tab==='cl'?'on':''}" onclick="tab='cl';draw()">Мизоҷон (${cl.length})</button><button class="${tab==='rp'?'on':''}" onclick="tab='rp';draw()">Ҳисобот</button></div>`+
-(tab==='rp'?RP():tab==='req'?(pe.length?pe.map(o=>`<div class="card"><b>${esc(o.name)}</b> <span class="mu">${esc(o.phone)}</span><br>${nm(o)} · <b>${o.price} с</b><div class="two" style="margin-top:10px"><button class="sm" style="background:var(--gr)" onclick="appr('${o.id}',1)">Қабул</button><button class="sm" style="background:var(--rd)" onclick="appr('${o.id}',0)">Рад</button></div></div>`).join(''):'<p class="mu">Дархости нав нест</p>'):
-(cl.length?cl.map(o=>{const i=info(o);return`<div class="card row" style="cursor:pointer" onclick="go('adm','${o.id}')"><span class="dot" style="background:${i.col}"></span><div style="flex:1"><b>${esc(o.name)}</b><br><span class="mu">${nm(o)}</span></div><div style="text-align:right"><b>${i.done?'тамом':i.rem+' рӯз'}</b><br><span class="dot" style="display:inline-block;width:10px;height:10px;background:${payCol(o)}"></span></div></div>`}).join(''):'<p class="mu">Мизоҷи фаъол нест</p>'))}
-let rmode='d',rdt=today(),rmo=today().slice(0,7);
-function pays(){const L=[];Object.values(S.orders).forEach(o=>(o.pays||[]).forEach(p=>L.push({d:p.d,a:p.a,s:o.slot,n:o.name})));return L}
-function RP(){const L=pays(),keys=Object.keys(SL);
-const f=rmode==='d'?L.filter(x=>x.d===rdt):L.filter(x=>x.d.startsWith(rmo));
-const sum=a=>a.reduce((t,x)=>t+x.a,0);
-let h=`<div class="tabs"><button class="${rmode==='d'?'on':''}" onclick="rmode='d';draw()">Рӯзона</button><button class="${rmode==='m'?'on':''}" onclick="rmode='m';draw()">Моҳона</button></div>`;
-h+=rmode==='d'?`<input type="date" value="${rdt}" onchange="rdt=this.value||today();draw()">`:`<input type="month" value="${rmo}" onchange="rmo=this.value||today().slice(0,7);draw()">`;
-h+=`<div class="card"><div class="mu">Ҷамъ</div><h2 style="color:var(--gr)">${sum(f)} с</h2>`+keys.map(k=>`<div class="row" style="padding:6px 0;border-top:1px solid var(--bd)"><span>${SL[k].n} <span class="mu">${SL[k].t}</span></span><b>${sum(f.filter(x=>x.s===k))} с</b></div>`).join('')+`</div>`;
-if(rmode==='m'){const ds=[...new Set(f.map(x=>x.d))].sort().reverse();h+=`<div class="card"><h2>Рӯз ба рӯз</h2>`+(ds.length?ds.map(d=>{const g=f.filter(x=>x.d===d);return`<div style="padding:8px 0;border-top:1px solid var(--bd)"><div class="row"><b>${fy(d)}</b><b>${sum(g)} с</b></div><div class="mu">${keys.map(k=>SL[k].n+': '+sum(g.filter(x=>x.s===k))).join(' · ')}</div></div>`}).join(''):'<p class="mu">Маълумот нест</p>')+`</div>`}
-else h+=`<div class="card"><h2>Пардохтҳо</h2>`+(f.length?f.map(x=>`<div class="row" style="padding:6px 0;border-top:1px solid var(--bd)"><span>${esc(x.n)} <span class="mu">${SL[x.s].n}</span></span><b>${x.a} с</b></div>`).join(''):'<p class="mu">Пардохт нест</p>')+`</div>`;
-return h}
-function apin(){if($('#pin').value===PIN){adm=true;go('adm')}else{err='Рамз нодуруст';draw()}}
-function appr(id,ok){const o=S.orders[id];if(!ok)return put('orders',id,{...o,status:'rejected'});const s=today();put('orders',id,{...o,status:'active',start:s,end:addD(s,o.total-1)})}
-function AD(id){const o=S.orders[id];if(!o)return'';const i=info(o),t=today();
-let g='',came=0,miss=0;
-for(let n=0;n<o.total;n++){const d=addD(o.start,n),sch=n%o.step===0,v=o.att&&o.att[d],fut=d>t;
-if(sch){if(v===1)came++;if(v===0)miss++}
-const bg=!sch?'':v===1?'background:var(--gr);color:#fff':v===0?'background:var(--rd);color:#fff':'';
-g+=`<div class="d ${(!sch||fut)?'off':''}" style="${bg}" ${(sch&&!fut)?`onclick="att('${id}','${d}')"`:''}>${fd(d)}<br>${sch?(v===1?'омад':v===0?'наомад':'—'):'дам'}</div>`}
-return`<button class="gh" onclick="go('adm')">← Бозгашт</button><div class="card"><h2>${esc(o.name)}</h2><div class="mu">${esc(o.phone)} · ${nm(o)}</div>${bar(i)}
-<div>Харид: <b>${fy(o.start)}</b> · Тамом: <b>${fy(o.end)}</b></div><div>Монд: <b style="color:${i.col}">${i.done?'0 рӯз':i.rem+' рӯз'}</b></div>${endMsg(i)}</div>
-<div class="card"><h2>Пардохт</h2><span class="chip" style="background:${payCol(o)}">${payTx(o)}</span><div class="two" style="margin:10px 0 0"><input id="pa" type="number" inputmode="numeric" placeholder="Маблағ (с)" style="margin:0"><button class="sm" style="background:var(--yl)" onclick="pay('${id}',0)">Илова</button></div>
-<button class="pb" style="margin-top:8px;background:var(--gr)" onclick="pay('${id}',1)">Пурра пардохт (${o.price} с)</button></div>
-<div class="card"><h2>Давомот</h2><p class="mu">Омад: ${came} · Наомад: ${miss}. Рӯзро пахш кунед.</p><div class="g">${g}</div></div>`}
-function att(id,d){const o=S.orders[id],a={...(o.att||{})},v=a[d];if(v===undefined)a[d]=1;else if(v===1)a[d]=0;else delete a[d];put('orders',id,{...o,att:a})}
-function pay(id,full){const o=S.orders[id];const p0=o.paid||0;let p;if(full)p=o.price;else{const x=parseFloat($('#pa').value);if(!x)return;p=Math.min(o.price,p0+x)}const a=p-p0;if(a<=0)return;put('orders',id,{...o,paid:p,pays:[...(o.pays||[]),{d:today(),a}]})}
 draw();
+load();setInterval(load,5000);
 </script></body></html>
