@@ -37,7 +37,7 @@ input{width:100%;padding:12px;border:1px solid var(--bd);border-radius:10px;back
 .sm{padding:10px;border:0;border-radius:10px;color:#fff;cursor:pointer;font-weight:600}
 .err{color:var(--rd);font-size:14px;margin:0 0 8px}
 .g3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.fd{text-align:center;font-size:13px;padding:10px 4px;border:1px solid var(--bd);border-radius:12px;background:var(--bg)}.em{font-size:38px;line-height:1.2}
-</style></head><body><div class="w"><header><b>🏋️ FitClub</b><div><button class="nb" onclick="go('home')">Асосӣ</button><button class="nb" onclick="go('prof')">Профил</button></div></header><div id="app"></div></div>
+</style></head><body><div class="w"><header><b>🏋️ FitClub</b><div><button class="nb" onclick="go('home')">Асосӣ</button><button class="nb" onclick="go('top')">🏆</button><button class="nb" onclick="go('prof')">Профил</button></div></header><div id="app"></div></div>
 <script>
 const SL={s:{n:'Саҳар',t:'аз 09:00 то 13:00',p:[['Як руз пас',130,30,2],['Ҳарруза',180,30,1],['Як руза',10,1,1]]},
 r:{n:'Рӯзона',t:'аз 13:00 то 17:00',p:[['Як руз пас',170,30,2],['Ҳарруза',230,30,1],['Як руза',15,1,1]]},
@@ -52,7 +52,7 @@ const today=()=>ymd(new Date());
 const fd=s=>s.slice(8)+'.'+s.slice(5,7);
 const fy=s=>s.slice(8)+'.'+s.slice(5,7)+'.'+s.slice(0,4);
 let S={members:{},orders:{}},V={v:'home'},me=null,adm=false,tab='req',pend=null,err='',toast='';
-const DB='https://YOUR-PROJECT-default-rtdb.firebaseio.com'; // URL-и Firebase Realtime Database
+const DB='https://fitclub-de233-default-rtdb.asia-southeast1.firebasedatabase.app'; // URL-и Firebase Realtime Database
 try{me=localStorage.getItem('fit_me')}catch(e){}
 async function load(){try{const r=await fetch(DB+'/fit.json');const d=(await r.json())||{};const n={members:d.members||{},orders:d.orders||{}};
 if(JSON.stringify(n)!==JSON.stringify(S)){S=n;if(!/INPUT/.test((document.activeElement||{}).tagName||''))draw()}}catch(e){}}
@@ -148,8 +148,8 @@ const w=m.weights||[];const lost=w.length>1?Math.max(0,+(w[0].kg-w[w.length-1].k
 const xp=days*20+Math.round(lost*3);return{days,lost,xp,lv:Math.floor(xp/20)+1,nx:xp%20}}
 function LV(id){const m=S.members[id];if(!m)return'';const s=stat(m);return`<div class="card"><div class="row"><b>⭐ Сатҳи ${s.lv}</b><span class="mu">${s.xp} XP</span></div><div class="bar"><i style="width:${s.nx*5}%;background:var(--ac)"></i></div><div class="mu">${20-s.nx} XP то сатҳи ${s.lv+1} · омад: ${s.days} рӯз · кам шуд: ${s.lost} кг</div></div>`}
 function TP(){const L=Object.values(S.members).map(m=>({m,s:stat(m)})).sort((a,b)=>b.s.xp-a.s.xp||a.m.name.localeCompare(b.m.name));
-return`<button class="gh" onclick="go('prof')">← Бозгашт</button><h2>🏆 Рейтинг</h2><p class="mu">Ҳар рӯзи омадан = +20 XP (1 сатҳ). Ҳар 1 кг кам шудан = +3 XP.</p>`+(L.length?L.map((r,i)=>`<div class="card row" style="${r.m.phone===me?'border-color:var(--ac)':''}"><b style="width:30px">${i<3?['🥇','🥈','🥉'][i]:i+1}</b><div style="flex:1"><b>${esc(r.m.name)}</b><br><span class="mu">Омад: ${r.s.days} рӯз · кам шуд: ${r.s.lost} кг</span></div><div style="text-align:right"><b>Сатҳи ${r.s.lv}</b><br><span class="mu">${r.s.xp} XP</span></div></div>`).join(''):'<p class="mu">Ҳоло касе нест</p>')}
-function FB(){return LV(me)+`<button class="sm" style="background:var(--ac);width:100%;margin-bottom:8px" onclick="go('top')">🏆 Рейтинг</button><div class="two" style="margin-bottom:12px"><button class="sm" style="background:var(--rd)" onclick="go('bad')">🍔 Ғизои носолим</button><button class="sm" style="background:var(--gr)" onclick="go('good')">🥗 Хӯрокҳои солим</button></div>`}
+return`<button class="gh" onclick="go('home')">← Бозгашт</button><h2>🏆 Рейтинг</h2><p class="mu">Ҳар рӯзи омадан = +20 XP (1 сатҳ). Ҳар 1 кг кам шудан = +3 XP.</p>`+(L.length?L.map((r,i)=>`<div class="card row" style="${r.m.phone===me?'border-color:var(--ac)':''}"><b style="width:30px">${i<3?['🥇','🥈','🥉'][i]:i+1}</b><div style="flex:1"><b>${esc(r.m.name)}</b><br><span class="mu">Омад: ${r.s.days} рӯз · кам шуд: ${r.s.lost} кг</span></div><div style="text-align:right"><b>Сатҳи ${r.s.lv}</b><br><span class="mu">${r.s.xp} XP</span></div></div>`).join(''):'<p class="mu">Ҳоло касе нест</p>')}
+function FB(){return LV(me)+`<div class="two" style="margin-bottom:12px"><button class="sm" style="background:var(--rd)" onclick="go('bad')">🍔 Ғизои носолим</button><button class="sm" style="background:var(--gr)" onclick="go('good')">🥗 Хӯрокҳои солим</button></div>`}
 function FL(t,L,c){return`<button class="gh" onclick="go('prof')">← Бозгашт</button><h2>${t}</h2>`+L.map(g=>`<div class="card"><h2 style="color:${c}">${g[0]}</h2><div class="g3">`+g[1].map(x=>`<div class="fd"><div class="em">${x[0]}</div><div>${x[1]}</div></div>`).join('')+`</div></div>`).join('')}
 function out(){me=null;try{localStorage.removeItem('fit_me')}catch(e){}go('home')}
 draw();
